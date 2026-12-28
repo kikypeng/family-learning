@@ -13,7 +13,7 @@
 <header class="bar"><div class="brand"><span class="seal">家學</span><div><h2>家學小館</h2><div class="muted">成語故事學習管理</div></div></div><div class="top-actions"><span id="sync" class="sync" role="status">讀取雲端…</span><button class="small" id="logout">登出</button></div></header>
 <nav class="profiles" aria-label="使用者"><button data-profile="elsa" class="on">Elsa</button><button data-profile="martin">Martin</button><button data-profile="parent">家長總覽</button></nav>
 <div id="message" class="error" role="alert" hidden></div>
-<section id="student"><section id="videoLibrary" class="panel video-library" style="margin-top:14px"><div class="reading-head"><div><h2>家長精選影音</h2><p class="muted">自由探索，不列入每日必做任務。</p></div><span id="videoCount" class="tag good"></span></div><div class="video-filter"><select id="videoStatusFilter" aria-label="觀看狀態"><option value="all">全部</option><option value="new">未觀看</option><option value="watched">已觀看</option><option value="favorite">我的收藏</option></select></div><div id="videoStudentGrid" class="video-grid"></div></section><section id="readingDaily" class="panel reading-panel" style="margin-top:14px"><div class="reading-head"><div><h2>每日好文｜每天兩篇</h2><p class="muted">一篇今日新文＋一篇歷史補讀，各自口頭分享與打卡。</p></div><span id="readingBadge" class="reading-status">未讀</span></div><p id="readingDailyGoal" class="muted" role="status"></p><div class="row" style="margin:12px 0"><button id="readingNewTab" type="button" class="small">今日新文</button><button id="readingBacklogTab" type="button" class="small">歷史補讀</button></div><div class="reading-controls"><span id="readingTaskTitle"></span><button id="readingRefresh" class="small" type="button">重新整理文章</button></div><p id="readingSync" class="muted" role="status">正在連線…</p><p id="readingCount" class="muted"></p><div id="readingArticle" class="reading-article" aria-live="polite">正在讀取文章…</div><div id="readingInstructions" class="reading-questions"><h3>口頭思考題</h3><p class="muted">選擇一至兩題，說給家人聽即可，不必書寫。</p><ul id="readingQuestions"></ul><button id="readingDone" class="primary" type="button" disabled>完成閱讀與口頭分享</button><button id="readingUndo" class="small" type="button" hidden>取消這天打卡</button></div></section><section id="elsaDaily" hidden class="panel" style="margin-top:14px">
+<section id="student"><section id="videoLibrary" class="panel video-library" style="margin-top:14px"><div class="reading-head"><div><h2>家長精選影音</h2><p class="muted">自由探索，不列入每日必做任務。</p></div><span id="videoCount" class="tag good"></span></div><div class="video-filter"><select id="videoStatusFilter" aria-label="觀看狀態"><option value="all">全部</option><option value="new">未觀看</option><option value="watched">已觀看</option><option value="favorite">我的收藏</option></select></div><div id="videoStudentGrid" class="video-grid"></div></section><section id="readingDaily" class="panel reading-panel" style="margin-top:14px"><div class="reading-head"><div><h2>每日好文｜每天兩篇</h2><p class="muted">一篇今日新文＋一篇歷史補讀，各自口頭分享與打卡。</p></div><span id="readingBadge" class="reading-status">未讀</span></div><p id="readingDailyGoal" class="muted" role="status"></p><div class="row" style="margin:12px 0"><button id="readingNewTab" type="button" class="small">今日新文</button><button id="readingBacklogTab" type="button" class="small">歷史補讀</button></div><div class="reading-controls"><span id="readingTaskTitle"></span><button id="readingRefresh" class="small" type="button">重新整理文章</button></div><p id="readingSync" class="muted" role="status">正在連線…</p><p id="readingCount" class="muted"></p><div id="readingArticle" class="reading-article" aria-live="polite">正在讀取文章…</div><div id="readingInstructions" class="reading-questions"><h3>口頭思考題</h3><p class="muted">選擇一至兩題，說給家人聽即可，不必書寫。</p><ul id="readingQuestions"></ul><button id="readingDone" class="primary" type="button" disabled>完成閱讀與口頭分享</button></div><button id="readingUndo" class="small" style="margin-top:8px" type="button" hidden>取消這天打卡</button></section><section id="elsaDaily" hidden class="panel" style="margin-top:14px">
 <div class="row" style="justify-content:space-between"><div><h2>Elsa｜30 天世界探索</h2><p class="muted">每天只完成一項：兩天影音、一天英文新聞，循環30天。</p></div><span id="elsaVideoCount" class="tag good">影音 0 / 20</span><span id="elsaNewsCount" class="tag">新聞 0 / 10</span></div>
 <div class="chart"><b id="elsaDailyBar" style="width:0%"></b></div>
 <div id="elsaSetup"><label for="elsaStart">開始日期</label><div class="row"><input id="elsaStart" type="date" style="max-width:190px"><button id="startElsa" class="primary">開始 30 天挑戰</button></div></div>
@@ -190,10 +190,11 @@ const READING_API='https://family-reading-bot.kikypeng317.workers.dev';
 const readingToday=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
 const isReadingDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
 let backlogDeleting=false,readingDeletedIds=new Set();
+let readingCommitBusy=false;
 let readingMode='new',backlogSelection=new Set(),backlogSourceKey='',backlogImportDate='',backlogPreviewURL='',backlogPreviewSerial=0;
 let readingEntries=[],readingDate='',readingLoaded=false,readingBusy=false,readingError='',readingGeneration=0,readingSelectionKey='',readingAssetsReady=false,readingAssetsError=false,readingAssetSerial=0,readingObjectURLs=[];
 function clearReadingAssets(){readingAssetSerial++;readingObjectURLs.forEach(u=>URL.revokeObjectURL(u));readingObjectURLs=[];readingSelectionKey='';readingAssetsReady=false;readingAssetsError=false;$('readingArticle').replaceChildren()}
-function resetReading(){resetCuratedVideos();readingGeneration++;backlogDeleting=false;readingDeletedIds.clear();readingMode='new';backlogSelection.clear();backlogSourceKey='';backlogImportDate='';closeBacklogPreview();readingEntries=[];readingDate=readingToday();readingLoaded=false;readingBusy=false;readingError='';$('backlogMessage').textContent='';clearReadingAssets();$('readingParentRows').replaceChildren()}
+function resetReading(){resetCuratedVideos();readingGeneration++;readingCommitBusy=false;backlogDeleting=false;readingDeletedIds.clear();readingMode='new';backlogSelection.clear();backlogSourceKey='';backlogImportDate='';closeBacklogPreview();readingEntries=[];readingDate=readingToday();readingLoaded=false;readingBusy=false;readingError='';$('backlogMessage').textContent='';clearReadingAssets();$('readingParentRows').replaceChildren()}
 function groupRecords(){return Object.values(progress).filter(r=>r.kind==='reading-backlog-group'&&r.groupActive!==false&&typeof r.groupId==='string'&&isReadingDate(r.originalDate)&&Array.isArray(r.groupEntryIds))}
 function groupedIds(){return new Set(groupRecords().flatMap(r=>r.groupEntryIds))}
 function hasBatch(e){return typeof e?.batchId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(e.batchId)&&Number.isInteger(e.batchIndex)&&Number.isInteger(e.batchTotal)&&e.batchIndex>=1&&e.batchIndex<=e.batchTotal&&e.batchTotal<=100}
@@ -220,8 +221,11 @@ function backlogStatus(p,g){
  if(g.entries.every(e=>ids.has(e.id)))return '已讀';
  return g.entries.some(e=>ids.has(e.id))?'待補讀':'未讀';
 }
-function makeupToday(p){return record(p,'reading-makeup-'+readingToday())}
-function chosenBacklog(p){const groups=backlogGroups(),today=makeupToday(p);return today.readingDone?groups.find(g=>g.id===today.groupId)||null:groups.find(g=>['未讀','待補讀'].includes(backlogStatus(p,g)))||null}
+// Keep legacy one-per-day records and new separate per-article records together.
+function makeupTodayRecords(p,date=readingToday()){return Object.entries(progress).filter(([key,r])=>key.startsWith(p+'-reading-makeup-')&&r.kind==='reading-makeup'&&r.profile===p&&r.readingDone&&r.readingDate===date).map(([key,r])=>({id:key.slice(p.length+1),r})).sort((a,b)=>(b.r.readingDoneAt||0)-(a.r.readingDoneAt||0)||b.id.localeCompare(a.id))}
+function makeupWriteId(day,g){return 'reading-makeup-'+day+'-'+g.id}
+function pendingMakeup(p,day=readingToday()){return [...pending].some(key=>key===p+'-reading-makeup-'+day||key.startsWith(p+'-reading-makeup-'+day+'-'))}
+function chosenBacklog(p){return backlogGroups().find(g=>['未讀','待補讀'].includes(backlogStatus(p,g)))||null}
 function activeReading(){const g=readingMode==='backlog'?chosenBacklog(profile):null;
  return readingMode==='backlog'?{g,entries:g?.entries||[],date:g?.date||readingToday(),key:'makeup-'+(g?.id||'none')}:{g:null,entries:entriesForDate(readingToday()),date:readingToday(),key:'daily-'+readingToday()}}
 async function readingFetch(path,init={}){const current=user;if(!current)throw new Error('請先登入家庭帳號');const token=await current.getIdToken();if(user!==current)throw new Error('登入已變更');const res=await fetch(READING_API+path,{...init,headers:{...(init.headers||{}),Authorization:'Bearer '+token},cache:'no-store'});if(!res.ok)throw new Error(res.status===401?'家庭登入驗證未通過，請確認 Worker 的 FAMILY_UID':'文章服務暫時無法連線（'+res.status+'）');return res}
@@ -233,27 +237,28 @@ function renderReading(){
  $('videoImportLine').disabled=!ready||videoImporting||readingBusy||backlogDeleting;const note=backlogDeleting?'正在刪除已確認的文章內容…':readingBusy?'正在同步 LINE 文章…':readingError?'⚠ '+readingError:readingLoaded?'文章已同步；最近轉傳的圖片可能需要等候約一分鐘。':'尚未連線';
  $('readingSync').textContent=note;$('readingParentSync').textContent=note;$('readingRefresh').disabled=readingBusy||backlogDeleting;$('readingParentRefresh').disabled=readingBusy||backlogDeleting;
  if(profile==='parent'){renderReadingParent();renderBacklogParent();return}
- const today=readingToday(),task=activeReading(),r=makeupToday(profile),g=task.g,isBacklog=readingMode==='backlog';
+ const today=readingToday(),task=activeReading(),makeups=makeupTodayRecords(profile,today),g=task.g,isBacklog=readingMode==='backlog';
  const newDone=readingStatus(profile,today)==='已讀';
- const oldDone=!!r.readingDone;
+ const makeupCount=new Set(makeups.map(x=>x.r.groupId||x.id)).size,oldDone=makeupCount>0;
  const queue=backlogGroups().filter(g=>['未讀','待補讀'].includes(backlogStatus(profile,g))).length;
- $('readingDailyGoal').textContent='今日完成 '+(Number(newDone)+Number(oldDone))+'／2 篇｜歷史待讀 '+queue+' 篇';
+ $('readingDailyGoal').textContent='今日完成 '+(Number(newDone)+Number(oldDone))+'／2 篇｜歷史待讀 '+queue+' 篇'+(makeupCount>1?'｜額外補讀 '+(makeupCount-1)+' 篇':'');
  $('readingNewTab').classList.toggle('primary',!isBacklog);$('readingBacklogTab').classList.toggle('primary',isBacklog);
- $('readingNewTab').textContent='今日新文'+(newDone?' ✓':'');$('readingBacklogTab').textContent='歷史補讀'+(oldDone?' ✓':'');
- $('readingTaskTitle').textContent=isBacklog?(g?'補讀：'+g.date+' 的文章':oldDone?'今日補讀已完成':'目前沒有待補讀文章'):'今日新文：'+today;
+ $('readingNewTab').textContent='今日新文'+(newDone?' ✓':'');$('readingBacklogTab').textContent='歷史補讀'+(oldDone?' ✓（'+makeupCount+' 篇）':'');
+ $('readingTaskTitle').textContent=isBacklog?(g?(oldDone?'下一篇補讀：':'補讀：')+g.date+' 的文章':oldDone?'今日補讀已完成':'目前沒有待補讀文章'):'今日新文：'+today;
  const key=task.key+'|'+task.entries.map(e=>e.id).join(',');
  if(readingLoaded&&ready&&key!==readingSelectionKey)displayReadingAssets(task.entries,task.key);
- let status=isBacklog?(oldDone?(g&&backlogStatus(profile,g)==='待補讀'?'待補讀':'已讀'):g?backlogStatus(profile,g):'無待讀文章'):readingStatus(profile,today);
- if(isBacklog&&!g&&readingLoaded&&ready)$('readingArticle').textContent=oldDone?'已完成今日補讀，明日再安排下一篇。':'待讀庫已清空；家長加入舊文後會自動安排。';
- $('readingBadge').textContent=status;$('readingBadge').classList.toggle('reading-ok',status==='已讀');
+ let status=isBacklog?(g?backlogStatus(profile,g):oldDone?'已完成':'無待讀文章'):readingStatus(profile,today);
+ if(isBacklog&&!g&&readingLoaded&&ready)$('readingArticle').textContent='歷史待讀文章已全部讀完；有新文章後會自動安排。';
+ $('readingBadge').textContent=status;$('readingBadge').classList.toggle('reading-ok',status==='已讀'||status==='已完成');
  const incomplete=[...new Set(task.entries.filter(hasBatch).map(e=>e.batchId))].map(batchStats).filter(b=>b.received<b.total);$('readingCount').textContent=task.entries.filter(e=>e.type==='image').length+' 張圖片／'+task.entries.filter(e=>e.type==='text').length+' 則文字'+(incomplete.length?'｜⚠ 有批次尚未收齊：'+incomplete.map(b=>b.received+'/'+b.total+' 張').join('、'):'');
  $('readingQuestions').replaceChildren(...readingPrompts[profile].map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
- const rid=isBacklog?'reading-makeup-'+today:'reading-'+today;
- $('readingDone').disabled=!ready||!readingLoaded||readingBusy||backlogDeleting||!!readingError||!task.entries.length||!readingAssetsReady||readingAssetsError||['家長略過','已讀'].includes(status)||pending.has(profile+'-'+rid);
- $('readingDone').textContent=status==='已讀'?'✓ 已完成閱讀':'完成閱讀與口頭分享';
+ const saving=isBacklog?pendingMakeup(profile,today):pending.has(profile+'-reading-'+today);
+ $('readingDone').disabled=!ready||!readingLoaded||readingBusy||backlogDeleting||!!readingError||!task.entries.length||!readingAssetsReady||readingAssetsError||['家長略過','已讀','已完成'].includes(status)||saving||readingCommitBusy;
+ $('readingDone').textContent=status==='已讀'?'✓ 已完成閱讀':isBacklog?'完成閱讀並接續下一篇':'完成閱讀與口頭分享';
  $('readingUndo').hidden=isBacklog?!oldDone:!readingRec(profile,today).readingDone;
- $('readingUndo').disabled=!ready||pending.has(profile+'-'+rid);
- $('readingInstructions').hidden=status==='家長略過'||(isBacklog&&!g&&!oldDone);
+ $('readingUndo').textContent=isBacklog&&makeups.length?'取消最近一篇補讀打卡（'+makeups[0].r.originalDate+'）':'取消這天打卡';
+ $('readingUndo').disabled=!ready||saving||readingCommitBusy;
+ $('readingInstructions').hidden=status==='家長略過'||(isBacklog&&!g);
 }
 function addCell(tr,value){const td=document.createElement('td');td.textContent=value;tr.append(td);return td}
 function renderReadingParent(){
@@ -307,8 +312,28 @@ $('backlogOriginalDate').oninput=updateBacklogButton;
 $('backlogAdd').onclick=async()=>{if($('backlogAdd').disabled||profile!=='parent')return;const d=$('backlogOriginalDate').value,ids=[...backlogSelection],used=groupedIds();if(ids.some(id=>used.has(id)))return;const batches=[...new Set(readingEntries.filter(e=>ids.includes(e.id)&&hasBatch(e)).map(e=>e.batchId))];const incomplete=batches.map(batchStats).filter(b=>b.received<b.total);if(incomplete.length&&!confirm('有批次尚未收齊（'+incomplete.map(b=>b.received+'/'+b.total+' 張').join('、')+'）。如果已確認缺頁已用其他訊息補傳，仍可繼續歸檔。確定要歸檔嗎？'))return;const id='reading-group-'+crypto.randomUUID();const ok=await saveRecord('elsa',id,{kind:'reading-backlog-group',groupId:id,groupActive:true,groupEntryIds:ids,originalDate:d});if(ok){backlogSelection.clear();backlogSourceKey='';$('backlogOriginalDate').value='';$('backlogMessage').textContent='已歸檔 '+d+' 的文章。';renderBacklogParent()}};
 $('readingNewTab').onclick=()=>{readingMode='new';renderReading()};$('readingBacklogTab').onclick=()=>{readingMode='backlog';renderReading()};
 $('readingRefresh').onclick=()=>{clearReadingAssets();loadReading()};$('readingParentRefresh').onclick=()=>loadReading();
-$('readingDone').onclick=()=>{if(profile==='parent'||$('readingDone').disabled)return;const p=profile,d=readingToday(),task=activeReading();if(readingMode==='backlog'){if(!task.g)return;saveRecord(p,'reading-makeup-'+d,{kind:'reading-makeup',readingDate:d,originalDate:task.g.date,groupId:task.g.id,readingDone:true,readingDoneAt:Date.now(),readingEntryIds:task.entries.map(e=>e.id)})}else saveRecord(p,'reading-'+d,{kind:'daily-reading',readingDate:d,readingDone:true,readingDoneAt:Date.now(),readingSkipped:false,readingEntryIds:task.entries.map(e=>e.id)})};
-$('readingUndo').onclick=()=>{if(profile==='parent'||!confirm('取消這篇閱讀打卡？'))return;const d=readingToday(),isBacklog=readingMode==='backlog';saveRecord(profile,(isBacklog?'reading-makeup-':'reading-')+d,{readingDone:false,readingDoneAt:null,readingEntryIds:[]})};
+$('readingDone').onclick=async()=>{
+ if(profile==='parent'||$('readingDone').disabled||readingCommitBusy)return;
+ const p=profile,d=readingToday(),task=activeReading(),mode=readingMode,gen=readingGeneration,isBacklog=mode==='backlog';if(isBacklog&&!task.g)return;
+ const rid=isBacklog?makeupWriteId(d,task.g):'reading-'+d;
+ const patch=isBacklog?{kind:'reading-makeup',readingDate:d,originalDate:task.g.date,groupId:task.g.id,readingDone:true,readingDoneAt:Date.now(),readingEntryIds:task.entries.map(e=>e.id)}:{kind:'daily-reading',readingDate:d,readingDone:true,readingDoneAt:Date.now(),readingSkipped:false,readingEntryIds:task.entries.map(e=>e.id)};
+ readingCommitBusy=true;renderReading();
+ try{
+  const ok=await saveRecord(p,rid,patch);
+  if(ok&&gen===readingGeneration&&profile===p&&readingMode===mode){
+   if(!isBacklog&&makeupTodayRecords(p,d).length===0&&chosenBacklog(p))readingMode='backlog';
+   renderReading();if(readingMode==='backlog')$('readingDaily').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+ }finally{if(gen===readingGeneration){readingCommitBusy=false;renderReading()}}
+};
+$('readingUndo').onclick=async()=>{
+ if(profile==='parent'||$('readingUndo').disabled||readingCommitBusy)return;
+ const p=profile,d=readingToday(),isBacklog=readingMode==='backlog',latest=isBacklog?makeupTodayRecords(p,d)[0]:null;
+ if(isBacklog&&!latest)return;
+ if(!confirm(isBacklog?'取消最近一篇補讀打卡（'+latest.r.originalDate+'）？其他已讀紀錄保留。':'取消這篇閱讀打卡？'))return;
+ const gen=readingGeneration;readingCommitBusy=true;renderReading();
+ try{await saveRecord(p,isBacklog?latest.id:'reading-'+d,{readingDone:false,readingDoneAt:null,readingEntryIds:[]})}finally{if(gen===readingGeneration){readingCommitBusy=false;renderReading()}}
+};
 $('readingExport').onclick=()=>{const dates=readingDates(),groups=backlogGroups(),lines=[['類型','日期','Elsa','饅頭'],...dates.map(d=>['新文',d,readingStatus('elsa',d),readingStatus('martin',d)]),...groups.map(g=>['歷史待讀',g.date,backlogStatus('elsa',g),backlogStatus('martin',g)]),...Object.values(progress).filter(r=>r.kind==='reading-makeup'&&r.readingDone).map(r=>['補讀完成',r.readingDate+'（原文 '+r.originalDate+'）',r.profile==='elsa'?'已讀':'',r.profile==='martin'?'已讀':''])];download('每日好文打卡.csv','\uFEFF'+lines.map(row=>row.map(csv).join(',')).join('\r\n'),'text/csv;charset=utf-8')};
 
 
